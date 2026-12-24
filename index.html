@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>JL-Expo — Интерактивная структура предприятия (13 блоков)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1a202c;
+      --muted: #5a677d;
+      --border: #dce2ec;
+      --primary: #2563eb;
+      --p1-bg: #fee2e2;
+      --p1-text: #b91c1c;
+      --p2-bg: #fef3c7;
+      --p2-text: #b45309;
+      --p3-bg: #dcfce7;
+      --p3-text: #15803d;
+      --gov: #ede9fe;
+      --gov-border: #8b5cf6;
+      --sup: #f1f5f9;
+      --sup-border: #64748b;
+      --com: #dbeafe;
+      --com-border: #3b82f6;
+      --tech: #dcfce7;
+      --tech-border: #16a34a;
+      --prod: #ffedd5;
+      --prod-border: #ea580c;
+      --del: #e0f2fe;
+      --del-border: #0284c7;
+      --shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.38;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .filters, .mode-switch { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .filter-btn, .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn:hover, .mode-btn:hover { border-color: var(--primary); }
+    .filter-btn.active, .mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+    .badge.P1 { background: var(--p1-bg); color: var(--p1-text); }
+    .badge.P2 { background: var(--p2-bg); color: var(--p2-text); }
+    .badge.P3 { background: var(--p3-bg); color: var(--p3-text); }
+
+    .list-item {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fafcff;
+      font-size: 12.5px;
+    }
+    .list-item strong { display: block; margin-bottom: 3px; }
+    .task-meta { display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .task-block-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: #eef2f6;
+      padding: 2px 7px;
+      border-radius: 5px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .empty { font-size: 12.5px; color: var(--muted); padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px dashed var(--border); }
+
+    /* Desktop layout */
+    .desktop-only { display: block; }
+    .mobile-only { display: none; }
+
+    .layout {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+      display: grid;
+      grid-template-columns: 1fr 350px 350px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .layout { grid-template-columns: 1fr 360px; }
+      .all-tasks-panel { grid-column: 1 / -1; position: static !important; max-height: none !important; }
+    }
+
+    .flow { display: flex; flex-direction: column; gap: 8px; }
+    .layer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .layer-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .layer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      margin: -3px 0;
+    }
+    .connector .line { width: 2px; height: 10px; background: #94a3b8; }
+    .connector .arrow { font-size: 10px; line-height: 1; color: #64748b; }
+    .connector .label { background: #e2e8f0; color: #334155; padding: 1px 7px; border-radius: 999px; margin: 1px 0; }
+
+    .block-card {
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.1s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .block-card:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+    .block-card.selected { box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.28), var(--shadow); border-color: var(--primary) !important; }
+    .block-card.dimmed { opacity: 0.35; }
+
+    .layer-gov .block-card { background: var(--gov); border-color: var(--gov-border); }
+    .layer-sup .block-card { background: var(--sup); border-color: var(--sup-border); }
+    .layer-com .block-card { background: var(--com); border-color: var(--com-border); }
+    .layer-tech .block-card { background: var(--tech); border-color: var(--tech-border); }
+    .layer-prod .block-card { background: var(--prod); border-color: var(--prod-border); }
+    .layer-del .block-card { background: var(--del); border-color: var(--del-border); }
+
+    .block-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .block-num { font-size: 10.5px; font-weight: 800; background: rgba(255,255,255,0.88); padding: 1px 6px; border-radius: 5px; color: var(--text); }
+    .block-title { font-size: 13px; font-weight: 700; margin: 0; }
+    .block-actions { display: flex; gap: 4px; margin-top: 2px; }
+    .mini-btn {
+      flex: 1;
+      border: 1px solid rgba(15,23,42,0.15);
+      background: rgba(255,255,255,0.9);
+      color: var(--text);
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #fff; }
+    .mini-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .badges { display: flex; flex-wrap: wrap; gap: 3px; }
+
+    .panel, .all-tasks-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 72px;
+      max-height: calc(100vh - 92px);
+      overflow-y: auto;
+    }
+    .panel-header { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; }
+    .panel-kicker { font-size: 10.5px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .panel-title { margin: 3px 0 0; font-size: 18px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .task-row {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: #fafcff;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.1s ease, background 0.1s ease;
+    }
+    .task-row:hover { border-color: var(--primary); background: #f0f6ff; }
+    .task-row-title { font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .footer-note { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+    /* Mobile layout */
+    body.mode-mobile { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    body.mode-mobile .desktop-only { display: none; }
+    body.mode-mobile .mobile-only { display: block; }
+    body.mode-mobile header { padding: 11px 14px; }
+    body.mode-mobile header h1 { font-size: 16px; }
+    body.mode-mobile .controls { width: 100%; justify-content: space-between; }
+
+    .mobile-container { max-width: 720px; margin: 0 auto; padding: 12px 14px; }
+    .m-view { display: none; }
+    .m-view.active { display: block; }
+    .m-layer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .m-layer-cards { display: flex; flex-direction: column; gap: 7px; }
+    .m-connector { text-align: center; font-size: 10.5px; color: var(--muted); margin: -2px 0 6px; }
+    .m-connector span { background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .m-card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 30;
+    }
+    body.mode-mobile .bottom-nav { display: grid; }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 11px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>JL-Expo — Структура (13 блоков)</h1>
+      <p class="desktop-only">Нажмите на блок, кнопки «Функции» / «Задачи» или задачу в общем списке справа</p>
+      <p class="mobile-only">Интерактивная схема с автопереключением под экран</p>
+    </div>
+    <div class="controls">
+      <div class="filters" aria-label="Фильтр по срочности">
+        <button class="filter-btn active" data-priority="ALL">Все</button>
+        <button class="filter-btn" data-priority="P1">🔴 P1</button>
+        <button class="filter-btn" data-priority="P2">🟡 P2</button>
+        <button class="filter-btn" data-priority="P3">🟢 P3</button>
+      </div>
+      <div class="mode-switch" aria-label="Режим отображения">
+        <button class="mode-btn active" data-mode="auto">Авто</button>
+        <button class="mode-btn" data-mode="desktop">ПК</button>
+        <button class="mode-btn" data-mode="mobile">Телефон</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop View -->
+  <main class="layout desktop-only">
+    <section class="flow" id="flowContainer"></section>
+
+    <aside class="panel" id="detailPanel">
+      <div class="panel-header">
+        <div class="panel-kicker" id="panelLayer"></div>
+        <h2 class="panel-title" id="panelTitle">Выберите блок</h2>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="functions">Функции</button>
+        <button class="tab-btn" data-tab="improvements">Задачи</button>
+      </div>
+      <div id="panelContent"></div>
+      <div class="footer-note">Единый файл v5 + mobile с автоопределением экрана.</div>
+    </aside>
+
+    <aside class="all-tasks-panel" id="allTasksPanel">
+      <div class="panel-header">
+        <div class="panel-kicker">Сводный список</div>
+        <h2 class="panel-title" id="allTasksTitle">Все задачи</h2>
+      </div>
+      <div id="allTasksContent"></div>
+    </aside>
+  </main>
+
+  <!-- Mobile View -->
+  <main class="mobile-container mobile-only">
+    <section class="m-view active" id="mViewFlow"></section>
+
+    <section class="m-view" id="mViewBlock">
+      <div class="panel" style="position:static;max-height:none;">
+        <div class="panel-kicker" id="mPanelLayer"></div>
+        <h2 class="panel-title" id="mPanelTitle">Выберите блок</h2>
+        <div class="tabs" style="margin-top:10px;">
+          <button class="tab-btn active" data-tab="functions">Функции</button>
+          <button class="tab-btn" data-tab="improvements">Задачи</button>
+        </div>
+        <div id="mPanelContent"></div>
+      </div>
+    </section>
+
+    <section class="m-view" id="mViewTasks">
+      <div class="panel" style="position:static;max-height:none;">
+        <div class="panel-kicker">Сводный список</div>
+        <h2 class="panel-title" id="mAllTasksTitle">Все задачи</h2>
+        <div id="mAllTasksContent" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Навигация по разделам">
+    <button class="nav-btn active" data-mview="mViewFlow">Схема</button>
+    <button class="nav-btn" data-mview="mViewBlock">Блок</button>
+    <button class="nav-btn" data-mview="mViewTasks">Задачи</button>
+  </nav>
+
+  <script>
+    const LAYERS = [
+      { id: "gov", title: "Управление и развитие", className: "layer-gov", connector: "Решения и стандарты" },
+      { id: "sup", title: "Обеспечение", className: "layer-sup", connector: "Финансы, кадры, инфраструктура" },
+      { id: "com", title: "Коммерческий этап", className: "layer-com", connector: "Формализованное ТЗ" },
+      { id: "tech", title: "Технологический этап", className: "layer-tech", connector: "КД, УП (ЧПУ) и спецификации" },
+      { id: "prod", title: "Снабжение и производство", className: "layer-prod", connector: "Готовые изделия" },
+      { id: "del", title: "Сдача и сервис", className: "layer-del", connector: null }
+    ];
+
+    const URGENCY_LABELS = { P1: "🔴 Срочно", P2: "🟡 Средне", P3: "🟢 Планово" };
+    const PRIORITY_ORDER = { P1: 1, P2: 2, P3: 3 };
+
+    const BLOCKS = [
+      {
+        id: "B0", num: "0", layer: "gov", title: "Руководство и планирование",
+        functions: [
+          "Стратегическое планирование и определение приоритетов развития.",
+          "Утверждение бюджета, инвестиций и ключевых кадровых решений.",
+          "Контроль верхнеуровневых показателей (выручка, маржа, сроки, загрузка)."
+        ],
+        improvements: [{ title: "Согласовать карту приоритетов на полугодие", priority: "P1" }]
+      },
+      {
+        id: "B6", num: "6", layer: "gov", title: "Процессы и оргразвитие",
+        functions: [
+          "Разработка и описание бизнес-процессов предприятия.",
+          "Разработка норм времени, расхода материалов и стандартов качества.",
+          "Цифровизация учёта и управления (ERP, CRM, 1C)."
+        ],
+        improvements: [{ title: "Пилот ERP «Цеховик» или аналогов", priority: "P2", note: "Можно начать с табличного учёта" }]
+      },
+      {
+        id: "B4", num: "4", layer: "sup", title: "Финансы",
+        functions: [
+          "Учёт поступлений, платежей и взаиморасчётов с заказчиками.",
+          "Оплата счетов поставщикам материалов и фурнитуры.",
+          "Расчёт себестоимости заказов и фонда оплаты труда.",
+          "Планирование и бюджетирование."
+        ],
+        improvements: [{ title: "Интеграция в систему управления ERP", priority: "P3" }]
+      },
+      {
+        id: "B5", num: "5", layer: "sup", title: "Кадры",
+        functions: [
+          "Поиск, наём и адаптация сотрудников.",
+          "Распределение ролей и зон ответственности.",
+          "Обучение работе по внутренним стандартам и регламентам."
+        ],
+        improvements: [
+          { title: "Поиск нового конструктора", priority: "P1" },
+          { title: "Разработать форму по учёту заданий для работников КТО, учёта рабочего времени, планирования (план-факт)", priority: "P3" },
+          { title: "Разработать метод расчёта стоимости работ конструктора", priority: "P3" },
+          { title: "Разработать метод расчёта стоимости работ ЧПУ-оператора", priority: "P3" },
+          { title: "Разработать метод расчёта стоимости создания ЧПУ-программ", priority: "P3" },
+          { title: "Завести корпоративный аккаунт LinkedIn", priority: "P3" }
+        ]
+      },
+      {
+        id: "B12", num: "12", layer: "sup", title: "Административно-хозяйственный отдел",
+        functions: [
+          "Содержание помещений, рабочих мест и офисной/цеховой инфраструктуры.",
+          "Закупка хозтоваров и расходников.",
+          "Обеспечение безопасности.",
+          "Ремонт и обслуживание оборудования.",
+          "Производственная безопасность.",
+          "Оргтехника и внутренняя сеть."
+        ],
+        improvements: [
+          { title: "Организация внутренней сети фирмы", priority: "P3" },
+          { title: "Создание регламента обслуживания оборудования в цеху", priority: "P3" }
+        ]
+      },
+      {
+        id: "B1", num: "1", layer: "com", title: "Маркетинг",
+        functions: [
+          "Ведение сайта и социальных сетей.",
+          "Рекламные материалы и кампании.",
+          "Салон (шоу-рум).",
+          "Ведение бренда.",
+          "Анализ и исследование рынка.",
+          "Репутация и отзывы.",
+          "Участие в выставках."
+        ],
+        improvements: [
+          { title: "Ведение сайта и социальных сетей", priority: "P3" },
+          { title: "Изучить выставки в следующем году и составить план участия", priority: "P2" }
+        ]
+      },
+      {
+        id: "B2", num: "2", layer: "com", title: "Продажи",
+        functions: [
+          "Обработка входящих заявок.",
+          "Первичные консультации и расчёт предварительной стоимости.",
+          "Заключение договора и фиксация базовых договорённостей с клиентом.",
+          "Привлечение заказов через дизайнеров.",
+          "Привлечение заказов через архитекторов.",
+          "Привлечение заказов через юрлица (тендеры).",
+          "Услуги юридическим лицам (малярка, шпон и шпонирование).",
+          "Повторные продажи."
+        ],
+        improvements: [
+          { title: "Организовать работу с дизайнерами для привлечения заказов", priority: "P1" },
+          { title: "Организовать работу с архитекторами для привлечения заказов", priority: "P1" },
+          { title: "Организовать работу с юрлицами для привлечения заказов", priority: "P1" },
+          { title: "Разработать форму технического задания на заказ, согласовать с клиентом", priority: "P3" },
+          { title: "Разработать методы быстрого предварительного расчёта", priority: "P3" },
+          { title: "Организовать привлечение заказов на услуги малярки и шпона", priority: "P1" }
+        ]
+      },
+      {
+        id: "B3", num: "3", layer: "com", title: "Управление проектом",
+        functions: [
+          "Ведение клиента от начала заказа до сдачи.",
+          "Согласование ТЗ для фирмы и клиента до передачи в КТО.",
+          "Координация сроков и коммуникация с заказчиком.",
+          "Координация работы отделов. Ведение проекта на всех этапах",
+          "Сбор обратной связи."
+        ],
+        improvements: [
+          { title: "Запустить единый «Реестр заказов» и «Карточку заказа №ххх» (018 → 018-01)", priority: "P3", note: "Базовые шаблоны в папке JL-Expo." },
+          { title: "Разработать форму карточки заказа и каталога файлов", priority: "P3" }
+        ]
+      },
+      {
+        id: "B7", num: "7", layer: "tech", title: "КТО (конструкторско-технологический отдел)",
+        functions: [
+          "Проведение замеров.",
+          "Составление эскизного проекта.",
+          "Проверка замеров и формализованного ТЗ от менеджера.",
+          "Постановка задач конструктору, разработка КД, деталировок и спецификаций.",
+          "Конструкторское сопровождение проекта.",
+          "Подготовка управляющих программ (УП) для ЧПУ и маршрутных листов."
+        ],
+        improvements: [
+          { title: "Постепенный переход на БАЗИС-Мебельщик", priority: "P2" },
+          { title: "Разработать форму технического задания для конструктора", priority: "P3" },
+          { title: "Разработать регламенты для выполнения замеров и передачи их в работу", priority: "P3" },
+          { title: "Разработать регламенты для проектирования и создания КД", priority: "P3" },
+          { title: "Разработать регламент проверки проекта и конструкторской документации", priority: "P3" },
+          { title: "Разработать регламент для работы оператора ЧПУ", priority: "P3" },
+          { title: "Создать альбом конструктивных решений", priority: "P3" }
+        ]
+      },
+      {
+        id: "B9", num: "9", layer: "prod", title: "Склад, снабжение и логистика",
+        functions: [
+          "Организация закупок материалов, фурнитуры и комплектующих по спецификациям.",
+          "Организация логистики.",
+          "Приём и хранение на складе.",
+          "Учёт остатков на складе и своевременная подача материалов в цех."
+        ],
+        improvements: []
+      },
+      {
+        id: "B8", num: "8", layer: "prod", title: "Производство",
+        functions: [
+          "Раскрой.", "Кромкооблицовка.", "Присадка.", "ЧПУ.",
+          "Малярка (покраска, шлифовка).", "Сборка и комплектация.", "Упаковка.",
+          "Обработка камня.", "Столярная обработка.", "Шпонирование.",
+          "Оперативное управление загрузкой цеховых участков."
+        ],
+        improvements: []
+      },
+      {
+        id: "B10", num: "10", layer: "del", title: "Качество",
+        functions: [
+          "Приёмка материалов и комплектующих на склад и в работу.",
+          "Контроль качества на всех этапах производства и после монтажа.",
+          "Контроль соответствия готовых изделий КД и стандартам предприятия.",
+          "Фиксация брака и рекламаций с разбором первопричины."
+        ],
+        improvements: [
+          { title: "Разработать регламенты приёмки материалов на склад и выдачи в производство", priority: "P3" },
+          { title: "Разработать регламенты приёма работ от ЧПУ-оператора", priority: "P3" },
+          { title: "Разработать регламенты проверки качества готовой продукции", priority: "P3" }
+        ]
+      },
+      {
+        id: "B11", num: "11", layer: "del", title: "Монтаж и сервис",
+        functions: [
+          "Доставка, монтаж на объекте и регулировка фурнитуры.",
+          "Подписание акта приёма-передачи.",
+          "Ремонт и гарантийное обслуживание."
+        ],
+        improvements: [
+          { title: "Разработать регламент сдачи объекта (подписание документов, фотоотчёт)", priority: "P3" }
+        ]
+      }
+    ];
+
+    let selectedId = "B7";
+    let activeTab = "functions";
+    let priorityFilter = "ALL";
+    let displayMode = "auto";
+    let activeMobileView = "mViewFlow";
+
+    const mqMobile = window.matchMedia("(max-width: 900px)");
+
+    function initMode() {
+      const paramView = new URLSearchParams(window.location.search).get("view");
+      if (paramView === "desktop" || paramView === "mobile") {
+        displayMode = paramView;
+      } else {
+        try {
+          const saved = localStorage.getItem("jlexpo_view_mode");
+          if (saved === "auto" || saved === "desktop" || saved === "mobile") displayMode = saved;
+        } catch (_) {}
+      }
+      applyMode();
+    }
+
+    function applyMode() {
+      const useMobile = displayMode === "mobile" || (displayMode === "auto" && mqMobile.matches);
+      document.body.classList.toggle("mode-mobile", useMobile);
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === displayMode);
+      });
+    }
+
+    function setMobileView(viewId) {
+      activeMobileView = viewId;
+      document.querySelectorAll(".m-view").forEach(v => v.classList.toggle("active", v.id === viewId));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.mview === viewId));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function matchesFilter(block) {
+      if (priorityFilter === "ALL") return true;
+      return block.improvements.some(t => t.priority === priorityFilter);
+    }
+
+    function renderDesktop() {
+      const flowEl = document.getElementById("flowContainer");
+      flowEl.innerHTML = "";
+
+      LAYERS.forEach((layer, idx) => {
+        const layerBlocks = BLOCKS.filter(b => b.layer === layer.id);
+        const layerDiv = document.createElement("div");
+        layerDiv.className = `layer ${layer.className}`;
+        layerDiv.innerHTML = `<div class="layer-title"><span>${layer.title}</span><span>${layerBlocks.length} бл.</span></div>`;
+
+        const grid = document.createElement("div");
+        grid.className = "layer-grid";
+
+        layerBlocks.forEach(block => {
+          const card = document.createElement("div");
+          const isSelected = block.id === selectedId;
+          card.className = `block-card${isSelected ? " selected" : ""}${!matchesFilter(block) ? " dimmed" : ""}`;
+
+          const pCounts = ["P1", "P2", "P3"]
+            .map(p => ({ p, c: block.improvements.filter(t => t.priority === p).length }))
+            .filter(x => x.c > 0);
+
+          card.innerHTML = `
+            <div class="block-head">
+              <span class="block-num">${block.num}</span>
+              <div class="badges">${pCounts.map(x => `<span class="badge ${x.p}" title="${URGENCY_LABELS[x.p]}">${x.c}</span>`).join("")}</div>
+            </div>
+            <h3 class="block-title">${block.title}</h3>
+            <div class="block-actions">
+              <button class="mini-btn${isSelected && activeTab === "functions" ? " active" : ""}" data-id="${block.id}" data-tab="functions">Функции</button>
+              <button class="mini-btn${isSelected && activeTab === "improvements" ? " active" : ""}" data-id="${block.id}" data-tab="improvements">Задачи (${block.improvements.length})</button>
+            </div>
+          `;
+          card.addEventListener("click", (e) => {
+            const btn = e.target.closest(".mini-btn");
+            selectedId = btn ? btn.dataset.id : block.id;
+            if (btn) activeTab = btn.dataset.tab;
+            renderAll();
+          });
+          grid.appendChild(card);
+        });
+
+        layerDiv.appendChild(grid);
+        flowEl.appendChild(layerDiv);
+
+        if (layer.connector && idx < LAYERS.length - 1) {
+          const conn = document.createElement("div");
+          conn.className = "connector";
+          conn.innerHTML = `<div class="line"></div><div class="label">${layer.connector}</div><div class="arrow">▼</div>`;
+          flowEl.appendChild(conn);
+        }
+      });
+
+      const block = BLOCKS.find(b => b.id === selectedId) || BLOCKS[0];
+      const layer = LAYERS.find(l => l.id === block.layer);
+      document.getElementById("panelLayer").textContent = layer ? layer.title : "";
+      document.getElementById("panelTitle").textContent = `${block.num}. ${block.title}`;
+
+      const contentEl = document.getElementById("panelContent");
+      if (activeTab === "functions") {
+        contentEl.innerHTML = block.functions.map(fn => `<div class="list-item">${fn}</div>`).join("");
+      } else {
+        const items = priorityFilter === "ALL" ? block.improvements : block.improvements.filter(t => t.priority === priorityFilter);
+        contentEl.innerHTML = items.length
+          ? items.map(t => `<div class="list-item"><strong>${t.title}</strong>${t.note ? `<div>${t.note}</div>` : ""}<div class="task-meta"><span class="badge ${t.priority}">${URGENCY_LABELS[t.priority]}</span></div></div>`).join("")
+          : `<div class="empty">Для выбранного фильтра задач в этом блоке нет.</div>`;
+      }
+
+      const allTasks = [];
+      BLOCKS.forEach(b => b.improvements.forEach(t => {
+        if (priorityFilter === "ALL" || t.priority === priorityFilter) {
+          allTasks.push({ blockId: b.id, blockNum: b.num, blockTitle: b.title, title: t.title, priority: t.priority });
+        }
+      }));
+      allTasks.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+      document.getElementById("allTasksTitle").textContent = `Все задачи (${allTasks.length})`;
+      const allEl = document.getElementById("allTasksContent");
+      allEl.innerHTML = allTasks.length
+        ? allTasks.map(item => `<div class="task-row" data-block-id="${item.blockId}"><div class="task-row-title">${item.title}</div><div class="task-meta"><span class="badge ${item.priority}">${URGENCY_LABELS[item.priority]}</span><span class="task-block-tag">${item.blockNum}. ${item.blockTitle}</span></div></div>`).join("")
+        : `<div class="empty">По выбранному фильтру задач нет.</div>`;
+      allEl.querySelectorAll(".task-row").forEach(row => {
+        row.addEventListener("click", () => { selectedId = row.dataset.blockId; activeTab = "improvements"; renderAll(); });
+      });
+    }
+
+    function renderMobile() {
+      const flowEl = document.getElementById("mViewFlow");
+      flowEl.innerHTML = "";
+
+      LAYERS.forEach((layer, idx) => {
+        const blocks = BLOCKS.filter(b => b.layer === layer.id);
+        const sec = document.createElement("div");
+        sec.className = `m-layer ${layer.className}`;
+        sec.innerHTML = `<div class="layer-title"><span>${layer.title}</span><span>${blocks.length} бл.</span></div>`;
+        const list = document.createElement("div");
+        list.className = "m-layer-cards";
+
+        blocks.forEach(block => {
+          const card = document.createElement("div");
+          card.className = `block-card${block.id === selectedId ? " selected" : ""}${!matchesFilter(block) ? " dimmed" : ""}`;
+          const pCounts = ["P1", "P2", "P3"].map(p => ({ p, c: block.improvements.filter(t => t.priority === p).length })).filter(x => x.c > 0);
+          card.innerHTML = `
+            <div class="block-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="block-num">${block.num}</span>
+                <h3 class="block-title">${block.title}</h3>
+              </div>
+              <div class="badges">${pCounts.map(x => `<span class="badge ${x.p}">${x.p}: ${x.c}</span>`).join("")}</div>
+            </div>
+            <div class="m-card-meta"><span>Функций: ${block.functions.length} · Задач: ${block.improvements.length}</span><span>Открыть →</span></div>
+          `;
+          card.addEventListener("click", () => {
+            selectedId = block.id;
+            activeTab = block.improvements.length ? "improvements" : "functions";
+            renderAll();
+            setMobileView("mViewBlock");
+          });
+          list.appendChild(card);
+        });
+
+        sec.appendChild(list);
+        flowEl.appendChild(sec);
+        if (layer.connector && idx < LAYERS.length - 1) {
+          const conn = document.createElement("div");
+          conn.className = "m-connector";
+          conn.innerHTML = `<span>↓ ${layer.connector}</span>`;
+          flowEl.appendChild(conn);
+        }
+      });
+
+      const block = BLOCKS.find(b => b.id === selectedId) || BLOCKS[0];
+      const layer = LAYERS.find(l => l.id === block.layer);
+      document.getElementById("mPanelLayer").textContent = layer ? layer.title : "";
+      document.getElementById("mPanelTitle").textContent = `${block.num}. ${block.title}`;
+
+      const mContent = document.getElementById("mPanelContent");
+      if (activeTab === "functions") {
+        mContent.innerHTML = block.functions.map(fn => `<div class="list-item">${fn}</div>`).join("");
+      } else {
+        const items = priorityFilter === "ALL" ? block.improvements : block.improvements.filter(t => t.priority === priorityFilter);
+        mContent.innerHTML = items.length
+          ? items.map(t => `<div class="list-item"><strong>${t.title}</strong>${t.note ? `<div>${t.note}</div>` : ""}<div class="task-meta"><span class="badge ${t.priority}">${URGENCY_LABELS[t.priority]}</span></div></div>`).join("")
+          : `<div class="empty">Для выбранного фильтра задач в этом блоке нет.</div>`;
+      }
+
+      const allTasks = [];
+      BLOCKS.forEach(b => b.improvements.forEach(t => {
+        if (priorityFilter === "ALL" || t.priority === priorityFilter) {
+          allTasks.push({ blockId: b.id, blockNum: b.num, blockTitle: b.title, title: t.title, priority: t.priority });
+        }
+      }));
+      allTasks.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
+      document.getElementById("mAllTasksTitle").textContent = `Все задачи (${allTasks.length})`;
+      const mAllEl = document.getElementById("mAllTasksContent");
+      mAllEl.innerHTML = allTasks.length
+        ? allTasks.map(item => `<div class="task-row" data-block-id="${item.blockId}"><div class="task-row-title">${item.title}</div><div class="task-meta"><span class="badge ${item.priority}">${URGENCY_LABELS[item.priority]}</span><span class="task-block-tag">${item.blockNum}. ${item.blockTitle}</span></div></div>`).join("")
+        : `<div class="empty">По выбранному фильтру задач нет.</div>`;
+      mAllEl.querySelectorAll(".task-row").forEach(row => {
+        row.addEventListener("click", () => {
+          selectedId = row.dataset.blockId;
+          activeTab = "improvements";
+          renderAll();
+          setMobileView("mViewBlock");
+        });
+      });
+    }
+
+    function renderAll() {
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === activeTab));
+      renderDesktop();
+      renderMobile();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => { activeTab = btn.dataset.tab; renderAll(); });
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        priorityFilter = btn.dataset.priority;
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        displayMode = btn.dataset.mode;
+        try { localStorage.setItem("jlexpo_view_mode", displayMode); } catch (_) {}
+        applyMode();
+      });
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMobileView(btn.dataset.mview));
+    });
+
+    mqMobile.addEventListener("change", applyMode);
+
+    initMode();
+    renderAll();
+  </script>
+</body>
+</html>
